@@ -1,0 +1,11 @@
+build/
+.cache/
+.pydeps/
+sdkconfig.old
+dependencies.lock
+*.bin
+*.elf
+*.map
+managed_components/.cache/
+components/coco_detect/models/s3/*.info
+yolo11s_import/

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 460" width="1080" role="img" aria-label="ESP32-S3 存储：左边近而快，右边远而慢，方块越大容量越大">
+  <rect width="1080" height="460" fill="#ffffff"/>
+
+  <!-- CPU -->
+  <rect x="36" y="36" width="248" height="168" rx="8" fill="#0f172a"/>
+  <text x="160" y="68" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="18" fill="#f8fafc">CPU</text>
+  <rect x="52" y="84" width="100" height="100" rx="6" fill="#1e293b"/>
+  <text x="102" y="128" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="16" fill="#e2e8f0">CPU0</text>
+  <text x="102" y="152" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">240 MHz</text>
+  <rect x="168" y="84" width="100" height="100" rx="6" fill="#1e293b"/>
+  <text x="218" y="128" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="16" fill="#e2e8f0">CPU1</text>
+  <text x="218" y="152" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#94a3b8">240 MHz</text>
+
+  <!-- CPU to SRAM, horizontal only -->
+  <line x1="284" y1="120" x2="352" y2="120" stroke="#0f172a" stroke-width="2"/>
+  <polygon points="352,120 340,114 340,126" fill="#0f172a"/>
+  <text x="318" y="108" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="12" fill="#334155">直连</text>
+
+  <!-- SRAM -->
+  <rect x="352" y="48" width="176" height="144" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="440" y="100" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="18" fill="#9a3412">片内 SRAM</text>
+  <text x="440" y="130" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="20" fill="#7c2d12">512 KB</text>
+  <text x="440" y="156" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#c2410c">不经缓存</text>
+
+  <!-- CPU down to D-cache, vertical only -->
+  <line x1="160" y1="204" x2="160" y2="236" stroke="#64748b" stroke-width="2"/>
+  <rect x="90" y="236" width="140" height="52" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="160" y="258" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#334155">D-cache</text>
+  <text x="160" y="276" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#64748b">64 KB</text>
+
+  <!-- bus leaves the bottom-right corner of the cache, then runs straight right -->
+  <line x1="230" y1="288" x2="1000" y2="288" stroke="#94a3b8" stroke-width="3"/>
+  <text x="360" y="276" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#64748b">MSPI，Flash 和 PSRAM 共用这一条</text>
+
+  <!-- PSRAM, vertical drop onto the bus -->
+  <rect x="560" y="36" width="200" height="188" rx="8" fill="#f0fdf4" stroke="#166534" stroke-width="1.5"/>
+  <text x="660" y="108" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="22" fill="#14532d">PSRAM</text>
+  <text x="660" y="140" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="20" fill="#166534">8 MB</text>
+  <text x="660" y="168" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#15803d">激活</text>
+  <text x="660" y="190" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#15803d">约 57 MB/s</text>
+  <line x1="660" y1="224" x2="660" y2="288" stroke="#166534" stroke-width="2"/>
+
+  <!-- Flash, larger, farther right -->
+  <rect x="800" y="16" width="240" height="208" rx="8" fill="#f5f3ff" stroke="#5b21b6" stroke-width="1.5"/>
+  <text x="920" y="88" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="24" fill="#4c1d95">Flash</text>
+  <text x="920" y="122" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="20" fill="#5b21b6">16 MB</text>
+  <text x="920" y="152" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#6d28d9">权重 9.67 MB</text>
+  <text x="920" y="178" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#6d28d9">顺序读约 17 MB/s</text>
+  <line x1="920" y1="224" x2="920" y2="288" stroke="#5b21b6" stroke-width="2"/>
+
+  <text x="36" y="360" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#64748b">左边离 CPU 近，读写快。右边更远，更慢。方块越大，容量越大。</text>
+  <text x="36" y="388" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#64748b">片内 SRAM 不走这条总线。PSRAM 和 Flash 都要先过 D-cache，再上 MSPI。</text>
+</svg>

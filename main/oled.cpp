@@ -1,0 +1,157 @@
+#include "oled.hpp"
+
+#include "board_pins.hpp"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "driver/i2c_master.h"
+#include "esp_log.h"
+
+static const char *TAG = "oled";
+static i2c_master_dev_handle_t oled;
+static uint8_t framebuffer[8][128];
+
+static const uint8_t FONT[][8] = {
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+    {0x3C, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3C},
+    {0x08, 0x18, 0x28, 0x08, 0x08, 0x08, 0x08, 0x3E},
+    {0x3C, 0x42, 0x02, 0x0C, 0x30, 0x40, 0x40, 0x7E},
+    {0x3C, 0x42, 0x02, 0x1C, 0x02, 0x02, 0x42, 0x3C},
+    {0x04, 0x0C, 0x14, 0x24, 0x44, 0x7E, 0x04, 0x04},
+    {0x7E, 0x40, 0x40, 0x7C, 0x02, 0x02, 0x42, 0x3C},
+    {0x1C, 0x20, 0x40, 0x7C, 0x42, 0x42, 0x42, 0x3C},
+    {0x7E, 0x02, 0x04, 0x08, 0x10, 0x10, 0x10, 0x10},
+    {0x3C, 0x42, 0x42, 0x3C, 0x42, 0x42, 0x42, 0x3C},
+    {0x3C, 0x42, 0x42, 0x42, 0x3E, 0x02, 0x04, 0x38},
+    {0x18, 0x24, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x42},
+    {0x3C, 0x42, 0x40, 0x40, 0x40, 0x40, 0x42, 0x3C},
+    {0x78, 0x44, 0x42, 0x42, 0x42, 0x42, 0x44, 0x78},
+    {0x7C, 0x42, 0x40, 0x7C, 0x40, 0x40, 0x42, 0x7C},
+    {0x42, 0x42, 0x42, 0x7E, 0x42, 0x42, 0x42, 0x42},
+    {0x42, 0x44, 0x48, 0x70, 0x48, 0x44, 0x42, 0x42},
+    {0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7E},
+    {0x3C, 0x42, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3C},
+    {0x3E, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x3E},
+    {0x42, 0x66, 0x5A, 0x42, 0x42, 0x42, 0x42, 0x42},
+    {0x42, 0x62, 0x52, 0x4A, 0x46, 0x42, 0x42, 0x42},
+    {0x7C, 0x42, 0x42, 0x42, 0x7C, 0x40, 0x40, 0x40},
+    {0x7C, 0x42, 0x42, 0x7C, 0x48, 0x44, 0x42, 0x42},
+    {0x3C, 0x42, 0x40, 0x3C, 0x02, 0x02, 0x42, 0x3C},
+    {0x7E, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10},
+    {0x00, 0x00, 0x00, 0x7E, 0x00, 0x00, 0x00, 0x00},
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x18, 0x18},
+};
+
+static int font_index(char ch) {
+    switch (ch) {
+    case ' ': return 0;
+    case '0': return 1;
+    case '1': return 2;
+    case '2': return 3;
+    case '3': return 4;
+    case '4': return 5;
+    case '5': return 6;
+    case '6': return 7;
+    case '7': return 8;
+    case '8': return 9;
+    case '9': return 10;
+    case 'A': return 11;
+    case 'C': return 12;
+    case 'D': return 13;
+    case 'E': return 14;
+    case 'H': return 15;
+    case 'K': return 16;
+    case 'L': return 17;
+    case 'O': return 18;
+    case 'I': return 19;
+    case 'M': return 20;
+    case 'N': return 21;
+    case 'P': return 22;
+    case 'R': return 23;
+    case 'S': return 24;
+    case 'T': return 25;
+    case '-': return 26;
+    case '.': return 27;
+    default: return 0;
+    }
+}
+
+static void oled_cmd(uint8_t cmd) {
+    uint8_t buf[2] = {0x00, cmd};
+    i2c_master_transmit(oled, buf, sizeof(buf), 100);
+}
+
+static void oled_set_pixel(int x, int y) {
+    if (x < 0 || x >= 128 || y < 0 || y >= 64) {
+        return;
+    }
+    framebuffer[y / 8][x] |= (uint8_t)(1u << (y % 8));
+}
+
+static void oled_draw_text(int x, int y, const char *text) {
+    while (*text && x < 128) {
+        const uint8_t *glyph = FONT[font_index(*text)];
+        for (int row = 0; row < 8; row++) {
+            uint8_t bits = glyph[row];
+            for (int col = 0; col < 8; col++) {
+                if (bits & (0x80 >> col)) {
+                    oled_set_pixel(x + col, y + row);
+                }
+            }
+        }
+        x += 8;
+        text++;
+    }
+}
+
+static void oled_flush(void) {
+    for (int page = 0; page < 8; page++) {
+        oled_cmd(0xB0 | page);
+        oled_cmd(0x02);
+        oled_cmd(0x10);
+        uint8_t buf[129];
+        buf[0] = 0x40;
+        memcpy(&buf[1], framebuffer[page], 128);
+        i2c_master_transmit(oled, buf, sizeof(buf), 100);
+    }
+}
+
+void oled_init(void) {
+    i2c_master_bus_config_t bus_cfg = {};
+    bus_cfg.i2c_port = I2C_NUM_1;
+    bus_cfg.sda_io_num = (gpio_num_t)PIN_OLED_SDA;
+    bus_cfg.scl_io_num = (gpio_num_t)PIN_OLED_SCL;
+    bus_cfg.clk_source = I2C_CLK_SRC_DEFAULT;
+    bus_cfg.glitch_ignore_cnt = 7;
+    bus_cfg.intr_priority = 0;
+    bus_cfg.trans_queue_depth = 0;
+    bus_cfg.flags.enable_internal_pullup = 1;
+
+    i2c_master_bus_handle_t bus = nullptr;
+    ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &bus));
+
+    i2c_device_config_t dev_cfg = {};
+    dev_cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    dev_cfg.device_address = OLED_ADDR;
+    dev_cfg.scl_speed_hz = 400000;
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &dev_cfg, &oled));
+
+    const uint8_t init_cmds[] = {
+        0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40,
+        0xAD, 0x8B, 0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF,
+        0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF,
+    };
+    for (size_t i = 0; i < sizeof(init_cmds); i++) {
+        oled_cmd(init_cmds[i]);
+    }
+    oled_show("SLEEP", "");
+    ESP_LOGI(TAG, "屏幕已打开");
+}
+
+void oled_show(const char *line1, const char *line2) {
+    memset(framebuffer, 0, sizeof(framebuffer));
+    oled_draw_text(0, 0, line1 != nullptr ? line1 : "");
+    oled_draw_text(0, 24, line2 != nullptr ? line2 : "");
+    oled_flush();
+}
